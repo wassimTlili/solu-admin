@@ -44,6 +44,9 @@ const ROUTES = [
   { value: "badges", label: "Badges" },
   { value: "friends", label: "Friends" },
   { value: "notifications", label: "Notifications inbox" },
+  // Opens behind its Face ID / passcode lock. Keep the words neutral: no pregnancy, test or
+  // intimacy wording, since the push shows on the lock screen.
+  { value: "private-health", label: "Private Health" },
 ];
 
 const CYCLE_TYPES = [
