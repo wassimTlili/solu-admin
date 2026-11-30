@@ -33,6 +33,7 @@ const Hangouts = graphql(`
         doors_open_at
         capacity
         fee_amount
+        member_fee_amount
         host_name
         host_description
         host_image_url

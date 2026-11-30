@@ -140,6 +140,9 @@ function HangoutForm({ hangout, interests, onDone }: { hangout: Hangout | null; 
   const [doors, setDoors] = useState(toTeamTimeInput(hangout?.doors_open_at));
   const [capacity, setCapacity] = useState(hangout?.capacity ? String(hangout.capacity) : "");
   const [fee, setFee] = useState(hangout?.fee_amount ? String(hangout.fee_amount) : "");
+  const [memberFee, setMemberFee] = useState(
+    hangout?.member_fee_amount != null ? String(hangout.member_fee_amount) : "",
+  );
   const [hostName, setHostName] = useState(hangout?.host_name ?? "");
   const [hostDescription, setHostDescription] = useState(hangout?.host_description ?? "");
   const [hostImage, setHostImage] = useState(hangout?.host_image_url ?? "");
@@ -159,7 +162,8 @@ function HangoutForm({ hangout, interests, onDone }: { hangout: Hangout | null; 
     urlOk(cover) &&
     urlOk(meetingUrl) &&
     urlOk(hostImage) &&
-    (!capacity || Number(capacity) > 0);
+    (!capacity || Number(capacity) > 0) &&
+    (memberFee === "" || !fee || Number(memberFee) <= Number(fee));
 
   const save = () =>
     startTransition(async () => {
@@ -178,6 +182,7 @@ function HangoutForm({ hangout, interests, onDone }: { hangout: Hangout | null; 
         doors_open_at: doors ? teamTimeToDate(doors).toISOString() : null,
         capacity: capacity ? Number(capacity) : null,
         fee_amount: fee ? Number(fee) : null,
+        member_fee_amount: fee && memberFee !== "" ? Number(memberFee) : null,
         host_name: hostName.trim() || null,
         host_description: hostDescription.trim() || null,
         host_image_url: hostImage || null,
@@ -259,8 +264,23 @@ function HangoutForm({ hangout, interests, onDone }: { hangout: Hangout | null; 
           <Field label="Capacity" hint="Empty = no limit">
             <Input type="number" min={1} value={capacity} onChange={(event) => setCapacity(event.target.value)} className="bg-white/60" />
           </Field>
-          <Field label="Fee (AED)" hint="Empty = free">
+          <Field label="Fee (AED)" hint="Empty = free. Solu Free members pay this.">
             <Input type="number" min={0} step="0.01" value={fee} onChange={(event) => setFee(event.target.value)} className="bg-white/60" />
+          </Field>
+          <Field
+            label="Solu+ member price (AED)"
+            className="sm:col-span-2"
+            hint="Empty = the same as the fee. Founding members get in free during their first year. In-person tickets are paid in the app through Stripe."
+          >
+            <Input
+              type="number"
+              min={0}
+              step="0.01"
+              value={memberFee}
+              disabled={!fee}
+              onChange={(event) => setMemberFee(event.target.value)}
+              className="bg-white/60"
+            />
           </Field>
         </div>
 

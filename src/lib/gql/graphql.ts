@@ -34,7 +34,7 @@ export type AdminBlogArticleInput = {
 export type AdminCampaignInput = {
   audience: AdminAudienceInput;
   body: string;
-  /** Screen a tap opens: today, cycle, progress, glow-up, goals, badges, friends, notifications */
+  /** Screen a tap opens: today, cycle, progress, glow-up, goals, badges, friends, notifications, private-health */
   route: string;
   /** Omit to send now */
   send_at?: string | null | undefined;
@@ -189,6 +189,7 @@ export type CreateEventInput = {
   location_address?: string | null | undefined;
   location_place_id?: string | null | undefined;
   meeting_url?: string | null | undefined;
+  member_fee_amount?: number | null | undefined;
   phase_tip?: string | null | undefined;
   recommended_phases?: Array<CyclePhase> | null | undefined;
   start_time: string;
@@ -208,6 +209,7 @@ export type CyclePhase =
 
 /** Natural, hormonal contraception, post-pill, irregular (spec v4 G5), or unsure (pre-v4) */
 export type CycleType =
+  | 'COMMUNITY'
   | 'CONTRACEPTION'
   | 'IRREGULAR'
   | 'NATURAL'
@@ -336,7 +338,7 @@ export type AdminHangoutsQueryVariables = Exact<{
 }>;
 
 
-export type AdminHangoutsQuery = { adminEvents: { total: number, page: number, limit: number, nodes: Array<{ id: string, title: string, description: string | null, cover_image_url: string | null, status: EventStatus, city: string | null, location_address: string | null, venue_details: string | null, meeting_url: string | null, is_online: boolean, start_time: string | null, end_time: string | null, doors_open_at: string | null, capacity: number | null, fee_amount: number | null, host_name: string | null, host_description: string | null, host_image_url: string | null, recommended_phases: Array<CyclePhase>, phase_tip: string | null, topics: Array<string>, going: number, cancelled: number, created_at: string }> }, adminInterests: Array<{ id: string, name: string }> };
+export type AdminHangoutsQuery = { adminEvents: { total: number, page: number, limit: number, nodes: Array<{ id: string, title: string, description: string | null, cover_image_url: string | null, status: EventStatus, city: string | null, location_address: string | null, venue_details: string | null, meeting_url: string | null, is_online: boolean, start_time: string | null, end_time: string | null, doors_open_at: string | null, capacity: number | null, fee_amount: number | null, member_fee_amount: number | null, host_name: string | null, host_description: string | null, host_image_url: string | null, recommended_phases: Array<CyclePhase>, phase_tip: string | null, topics: Array<string>, going: number, cancelled: number, created_at: string }> }, adminInterests: Array<{ id: string, name: string }> };
 
 export type AdminPostsQueryVariables = Exact<{
   page?: number | null | undefined;
@@ -743,6 +745,7 @@ export const AdminHangoutsDocument = new TypedDocumentString(`
       doors_open_at
       capacity
       fee_amount
+      member_fee_amount
       host_name
       host_description
       host_image_url
