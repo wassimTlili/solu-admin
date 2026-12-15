@@ -4,6 +4,12 @@ type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 /** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
 import type { DocumentTypeDecoration } from '@graphql-typed-document-node/core';
+export type AdminAnswerGroupRequestInput = {
+  accept: boolean;
+  /** The membership id */
+  id: string;
+};
+
 export type AdminAudienceInput = {
   /** Opened the app in the last N days */
   active_within_days?: number | null | undefined;
@@ -34,7 +40,7 @@ export type AdminBlogArticleInput = {
 export type AdminCampaignInput = {
   audience: AdminAudienceInput;
   body: string;
-  /** Screen a tap opens: today, cycle, progress, glow-up, goals, badges, friends, notifications */
+  /** Screen a tap opens: today, cycle, progress, glow-up, goals, badges, friends, notifications, private-health */
   route: string;
   /** Omit to send now */
   send_at?: string | null | undefined;
@@ -72,6 +78,19 @@ export type AdminDidYouKnowInput = {
   is_active?: boolean;
   source_url?: string | null | undefined;
   title: string;
+};
+
+export type AdminGroupInput = {
+  description?: string | null | undefined;
+  /** https link or an /uploads/ path */
+  image_url?: string | null | undefined;
+  /** City, e.g. "Dubai" */
+  location?: string | null | undefined;
+  name: string;
+  pinned_message?: string | null | undefined;
+  /** Interest ids (same as onboarding), used for suggestions */
+  topics: Array<string>;
+  type: GroupType;
 };
 
 export type AdminLibraryDetailInput = {
@@ -114,6 +133,13 @@ export type AdminRefreshInput = {
   refresh_token: string;
 };
 
+export type AdminSetBetaInput = {
+  emails?: Array<string> | null | undefined;
+  /** Empty = back to the cutover date */
+  until?: string | null | undefined;
+  user_ids?: Array<string> | null | undefined;
+};
+
 export type AdminSmartCardInput = {
   content_type: string;
   /** Older dashboards: true when adding with a typed id (refuses an id already in use) */
@@ -131,6 +157,14 @@ export type AdminSmartCardInput = {
   source_detail?: string | null | undefined;
   time_of_day: TimeOfDay;
   tone?: string | null | undefined;
+};
+
+export type AdminStoreDownloadsInput = {
+  android?: number | null | undefined;
+  /** YYYY-MM-DD */
+  date: string;
+  /** Empty: leave as it is */
+  ios?: number | null | undefined;
 };
 
 export type AdminSuspendUserInput = {
@@ -189,6 +223,7 @@ export type CreateEventInput = {
   location_address?: string | null | undefined;
   location_place_id?: string | null | undefined;
   meeting_url?: string | null | undefined;
+  member_fee_amount?: number | null | undefined;
   phase_tip?: string | null | undefined;
   recommended_phases?: Array<CyclePhase> | null | undefined;
   start_time: string;
@@ -208,6 +243,7 @@ export type CyclePhase =
 
 /** Natural, hormonal contraception, post-pill, irregular (spec v4 G5), or unsure (pre-v4) */
 export type CycleType =
+  | 'COMMUNITY'
   | 'CONTRACEPTION'
   | 'IRREGULAR'
   | 'NATURAL'
@@ -231,6 +267,10 @@ export type PhasePosition =
   | 'MID'
   | 'UNIQUE';
 
+export type PlanTier =
+  | 'FREE'
+  | 'PLUS';
+
 export type PostStatus =
   | 'APPROVAL_PENDING'
   | 'ARCHIVED'
@@ -238,6 +278,21 @@ export type PostStatus =
   | 'DRAFT'
   | 'PUBLISHED'
   | 'REJECTED';
+
+/** What happened to a paid subscription */
+export type SubscriptionEventKind =
+  | 'CANCELED'
+  | 'CONVERTED'
+  | 'ENDED'
+  | 'REFUNDED'
+  | 'SUBSCRIBED'
+  | 'TRIAL_STARTED';
+
+export type SubscriptionSource =
+  | 'ADMIN'
+  | 'APPLE'
+  | 'GOOGLE'
+  | 'STRIPE';
 
 /** Which part of the day a smart card is written for */
 export type TimeOfDay =
@@ -295,48 +350,6 @@ export type AdminDeleteCommentMutationVariables = Exact<{
 
 
 export type AdminDeleteCommentMutation = { adminDeleteComment: boolean };
-
-export type AdminDeleteGroupMutationVariables = Exact<{
-  input: AdminModerationInput;
-}>;
-
-
-export type AdminDeleteGroupMutation = { adminDeleteGroup: boolean };
-
-export type AdminSaveEventMutationVariables = Exact<{
-  id?: string | null | undefined;
-  input: CreateEventInput;
-}>;
-
-
-export type AdminSaveEventMutation = { adminSaveEvent: { id: string, title: string } };
-
-export type AdminCancelEventMutationVariables = Exact<{
-  input: AdminCancelEventInput;
-}>;
-
-
-export type AdminCancelEventMutation = { adminCancelEvent: boolean };
-
-export type AdminGroupsQueryVariables = Exact<{
-  page?: number | null | undefined;
-  limit?: number | null | undefined;
-  search?: string | null | undefined;
-  type?: GroupType | null | undefined;
-}>;
-
-
-export type AdminGroupsQuery = { adminGroups: { total: number, page: number, limit: number, nodes: Array<{ id: string, name: string, description: string | null, type: GroupType, image_url: string | null, location: string | null, phase_tag: CyclePhase | null, members: number, posts: number, pending: number, created_at: string, owner: { id: string, name: string, email: string, image_url: string | null } }> } };
-
-export type AdminHangoutsQueryVariables = Exact<{
-  page?: number | null | undefined;
-  limit?: number | null | undefined;
-  when?: string | null | undefined;
-  search?: string | null | undefined;
-}>;
-
-
-export type AdminHangoutsQuery = { adminEvents: { total: number, page: number, limit: number, nodes: Array<{ id: string, title: string, description: string | null, cover_image_url: string | null, status: EventStatus, city: string | null, location_address: string | null, venue_details: string | null, meeting_url: string | null, is_online: boolean, start_time: string | null, end_time: string | null, doors_open_at: string | null, capacity: number | null, fee_amount: number | null, host_name: string | null, host_description: string | null, host_image_url: string | null, recommended_phases: Array<CyclePhase>, phase_tip: string | null, topics: Array<string>, going: number, cancelled: number, created_at: string }> }, adminInterests: Array<{ id: string, name: string }> };
 
 export type AdminPostsQueryVariables = Exact<{
   page?: number | null | undefined;
@@ -471,6 +484,178 @@ export type AdminCardsQueryVariables = Exact<{
 
 
 export type AdminCardsQuery = { adminSmartCards: { total: number, page: number, limit: number, nodes: Array<{ id: string, set: string, phase: CyclePhase, phase_position: PhasePosition, time_of_day: TimeOfDay, content_type: string, tone: string | null, headline: string, explanation: string, mind: string | null, hydration_tip: string | null, source: string | null, source_detail: string | null }> } };
+
+export type AdminSetStoreDownloadsMutationVariables = Exact<{
+  input: AdminStoreDownloadsInput;
+}>;
+
+
+export type AdminSetStoreDownloadsMutation = { adminSetStoreDownloads: { date: string, ios: number | null, android: number | null, source: string | null } };
+
+export type AdminStoreDownloadsQueryVariables = Exact<{
+  days?: number | null | undefined;
+}>;
+
+
+export type AdminStoreDownloadsQuery = { adminStoreDownloads: Array<{ date: string, ios: number | null, android: number | null, source: string | null }> };
+
+export type AdminFeatureUseExportQueryVariables = Exact<{
+  from?: string | null | undefined;
+  to?: string | null | undefined;
+}>;
+
+
+export type AdminFeatureUseExportQuery = { adminFeatureUse: { from: string, to: string, active_members: number, rows: Array<{ key: string, label: string, area: string, members: number, total: number, note: string | null }>, hangouts: Array<{ title: string, start_time: string, views: number, viewers: number, signups: number, confirmed: number }> } };
+
+export type AdminFeatureUseQueryVariables = Exact<{
+  from?: string | null | undefined;
+  to?: string | null | undefined;
+}>;
+
+
+export type AdminFeatureUseQuery = { adminFeatureUse: { from: string, to: string, active_members: number, hangout_views_since: string | null, ai_questions: number, ai_notify: number, rows: Array<{ key: string, label: string, area: string, members: number, total: number, note: string | null }>, hangouts: Array<{ id: string, title: string, start_time: string, views: number, viewers: number, signups: number, confirmed: number }> } };
+
+export type AdminAiQuestionsQueryVariables = Exact<{
+  from?: string | null | undefined;
+  to?: string | null | undefined;
+  page?: number | null | undefined;
+  limit?: number | null | undefined;
+  search?: string | null | undefined;
+  phase?: CyclePhase | null | undefined;
+  plan?: PlanTier | null | undefined;
+}>;
+
+
+export type AdminAiQuestionsQuery = { adminAiQuestions: { total: number, page: number, limit: number, nodes: Array<{ id: string, text: string, phase: CyclePhase | null, plan: PlanTier, notify: boolean, created_at: string }> } };
+
+export type AdminAiQuestionsExportQueryVariables = Exact<{
+  from?: string | null | undefined;
+  to?: string | null | undefined;
+  page?: number | null | undefined;
+}>;
+
+
+export type AdminAiQuestionsExportQuery = { adminAiQuestions: { total: number, nodes: Array<{ text: string, phase: CyclePhase | null, plan: PlanTier, notify: boolean, created_at: string }> } };
+
+export type AdminSubscriptionsQueryVariables = Exact<{
+  from?: string | null | undefined;
+  to?: string | null | undefined;
+}>;
+
+
+export type AdminSubscriptionsQuery = { adminSubscriptions: { from: string, to: string, members: number, free: number, plus_paid: number, plus_trial: number, beta: number, beta_cutover: string, trials_started: number, trials_ended: number, converted: number, subscribed: number, cancellations: number, trial_cancellations: number, refunds: number, founding_taken: number, founding_total: number, stripe_ready: boolean, paid_by_source: Array<{ key: string, label: string, count: number }>, refunded: Array<{ currency: string, amount: number }>, founding_by_source: Array<{ key: string, label: string, count: number }>, events: Array<{ id: string, kind: SubscriptionEventKind, source: SubscriptionSource, email: string | null, user_id: string | null, member_name: string | null, plan: string | null, founding: boolean, channel: string | null, in_trial: boolean, amount: number | null, currency: string | null, occurred_at: string }> } };
+
+export type AdminUsersInsightsQueryVariables = Exact<{
+  from?: string | null | undefined;
+  to?: string | null | undefined;
+}>;
+
+
+export type AdminUsersInsightsQuery = { adminUsersInsights: { from: string, to: string, signups: number, signups_ios: number, signups_android: number, signups_unknown: number, downloads_ios: number, downloads_android: number, downloads_ios_through: string | null, downloads_android_through: string | null, dau: number, wau: number, dau_average: number, onboarded: number, series: Array<{ key: string, points: Array<{ date: string, value: number }> }>, retention: Array<{ day: number, eligible: number, returned: number }>, cohorts: Array<{ week: string, signups: number, retention: Array<{ day: number, eligible: number, returned: number }> }>, user_types: Array<{ key: string, label: string, count: number }>, cycle_answers: Array<{ key: string, label: string, count: number }>, goals: Array<{ key: string, label: string, count: number }> } };
+
+export type AdminSaveEventMutationVariables = Exact<{
+  id?: string | null | undefined;
+  input: CreateEventInput;
+}>;
+
+
+export type AdminSaveEventMutation = { adminSaveEvent: { id: string, title: string } };
+
+export type AdminCancelEventMutationVariables = Exact<{
+  input: AdminCancelEventInput;
+}>;
+
+
+export type AdminCancelEventMutation = { adminCancelEvent: boolean };
+
+export type AdminDeleteEventMutationVariables = Exact<{
+  input: AdminModerationInput;
+}>;
+
+
+export type AdminDeleteEventMutation = { adminDeleteEvent: boolean };
+
+export type AdminTellWaitlistMutationVariables = Exact<{
+  eventId: string;
+}>;
+
+
+export type AdminTellWaitlistMutation = { adminTellWaitlist: number };
+
+export type AdminHangoutWaitlistQueryVariables = Exact<{
+  page?: number | null | undefined;
+  limit?: number | null | undefined;
+  show?: string | null | undefined;
+}>;
+
+
+export type AdminHangoutWaitlistQuery = { adminHangoutWaitlist: { total: number, page: number, limit: number, waiting: number, told: number, nodes: Array<{ joined_at: string, notified_at: string | null, notified_event_title: string | null, member: { id: string, name: string, email: string, image_url: string | null } }> } };
+
+export type AdminSaveGroupMutationVariables = Exact<{
+  id?: string | null | undefined;
+  input: AdminGroupInput;
+}>;
+
+
+export type AdminSaveGroupMutation = { adminSaveGroup: { id: string, name: string } };
+
+export type AdminDeleteGroupMutationVariables = Exact<{
+  input: AdminModerationInput;
+}>;
+
+
+export type AdminDeleteGroupMutation = { adminDeleteGroup: boolean };
+
+export type AdminGroupRequestsQueryVariables = Exact<{
+  groupId: string;
+}>;
+
+
+export type AdminGroupRequestsQuery = { adminGroupRequests: Array<{ id: string, requested_at: string, member: { id: string, name: string, email: string, image_url: string | null } }> };
+
+export type AdminAnswerGroupRequestMutationVariables = Exact<{
+  input: AdminAnswerGroupRequestInput;
+}>;
+
+
+export type AdminAnswerGroupRequestMutation = { adminAnswerGroupRequest: boolean };
+
+export type AdminSetBetaUntilMutationVariables = Exact<{
+  input: AdminSetBetaInput;
+}>;
+
+
+export type AdminSetBetaUntilMutation = { adminSetBetaUntil: { updated: number, not_found: Array<string> } };
+
+export type AdminBetaQueryVariables = Exact<{
+  page?: number | null | undefined;
+  limit?: number | null | undefined;
+  search?: string | null | undefined;
+  show?: string | null | undefined;
+}>;
+
+
+export type AdminBetaQuery = { adminBetaSummary: { cutover: string, founding_deadline: string, active: number, extended: number, ended: number, not_beta: number }, adminBetaMembers: { total: number, page: number, limit: number, nodes: Array<{ status: UserStatus, joined_at: string, beta_plus_until: string | null, beta_until: string | null, is_beta: boolean, plan: PlanTier, paid_source: SubscriptionSource | null, member: { id: string, name: string, email: string, image_url: string | null } }> } };
+
+export type AdminGroupsQueryVariables = Exact<{
+  page?: number | null | undefined;
+  limit?: number | null | undefined;
+  search?: string | null | undefined;
+  type?: GroupType | null | undefined;
+}>;
+
+
+export type AdminGroupsQuery = { adminGroups: { total: number, page: number, limit: number, nodes: Array<{ id: string, name: string, description: string | null, type: GroupType, image_url: string | null, location: string | null, phase_tag: CyclePhase | null, pinned_message: string | null, topics: Array<string>, team_owned: boolean, members: number, posts: number, pending: number, created_at: string, owner: { id: string, name: string, email: string, image_url: string | null } }> }, adminInterests: Array<{ id: string, name: string }> };
+
+export type AdminHangoutsQueryVariables = Exact<{
+  page?: number | null | undefined;
+  limit?: number | null | undefined;
+  when?: string | null | undefined;
+  search?: string | null | undefined;
+}>;
+
+
+export type AdminHangoutsQuery = { adminEvents: { total: number, page: number, limit: number, nodes: Array<{ id: string, title: string, description: string | null, cover_image_url: string | null, status: EventStatus, city: string | null, location_address: string | null, venue_details: string | null, meeting_url: string | null, is_online: boolean, start_time: string | null, end_time: string | null, doors_open_at: string | null, capacity: number | null, fee_amount: number | null, member_fee_amount: number | null, host_name: string | null, host_description: string | null, host_image_url: string | null, recommended_phases: Array<CyclePhase>, phase_tip: string | null, topics: Array<string>, going: number, cancelled: number, created_at: string }> }, adminInterests: Array<{ id: string, name: string }>, adminHangoutWaitlist: { waiting: number, told: number } };
 
 export type AdminMemberQueryVariables = Exact<{
   id: string;
@@ -675,91 +860,6 @@ export const AdminDeleteCommentDocument = new TypedDocumentString(`
   adminDeleteComment(input: $input)
 }
     `) as unknown as TypedDocumentString<AdminDeleteCommentMutation, AdminDeleteCommentMutationVariables>;
-export const AdminDeleteGroupDocument = new TypedDocumentString(`
-    mutation AdminDeleteGroup($input: AdminModerationInput!) {
-  adminDeleteGroup(input: $input)
-}
-    `) as unknown as TypedDocumentString<AdminDeleteGroupMutation, AdminDeleteGroupMutationVariables>;
-export const AdminSaveEventDocument = new TypedDocumentString(`
-    mutation AdminSaveEvent($id: String, $input: CreateEventInput!) {
-  adminSaveEvent(id: $id, input: $input) {
-    id
-    title
-  }
-}
-    `) as unknown as TypedDocumentString<AdminSaveEventMutation, AdminSaveEventMutationVariables>;
-export const AdminCancelEventDocument = new TypedDocumentString(`
-    mutation AdminCancelEvent($input: AdminCancelEventInput!) {
-  adminCancelEvent(input: $input)
-}
-    `) as unknown as TypedDocumentString<AdminCancelEventMutation, AdminCancelEventMutationVariables>;
-export const AdminGroupsDocument = new TypedDocumentString(`
-    query AdminGroups($page: Int, $limit: Int, $search: String, $type: GroupType) {
-  adminGroups(page: $page, limit: $limit, search: $search, type: $type) {
-    total
-    page
-    limit
-    nodes {
-      id
-      name
-      description
-      type
-      image_url
-      location
-      phase_tag
-      members
-      posts
-      pending
-      created_at
-      owner {
-        id
-        name
-        email
-        image_url
-      }
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<AdminGroupsQuery, AdminGroupsQueryVariables>;
-export const AdminHangoutsDocument = new TypedDocumentString(`
-    query AdminHangouts($page: Int, $limit: Int, $when: String, $search: String) {
-  adminEvents(page: $page, limit: $limit, when: $when, search: $search) {
-    total
-    page
-    limit
-    nodes {
-      id
-      title
-      description
-      cover_image_url
-      status
-      city
-      location_address
-      venue_details
-      meeting_url
-      is_online
-      start_time
-      end_time
-      doors_open_at
-      capacity
-      fee_amount
-      host_name
-      host_description
-      host_image_url
-      recommended_phases
-      phase_tip
-      topics
-      going
-      cancelled
-      created_at
-    }
-  }
-  adminInterests {
-    id
-    name
-  }
-}
-    `) as unknown as TypedDocumentString<AdminHangoutsQuery, AdminHangoutsQueryVariables>;
 export const AdminPostsDocument = new TypedDocumentString(`
     query AdminPosts($page: Int, $limit: Int, $status: PostStatus, $search: String, $group: String, $author: String) {
   adminPosts(
@@ -986,6 +1086,424 @@ export const AdminCardsDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<AdminCardsQuery, AdminCardsQueryVariables>;
+export const AdminSetStoreDownloadsDocument = new TypedDocumentString(`
+    mutation AdminSetStoreDownloads($input: AdminStoreDownloadsInput!) {
+  adminSetStoreDownloads(input: $input) {
+    date
+    ios
+    android
+    source
+  }
+}
+    `) as unknown as TypedDocumentString<AdminSetStoreDownloadsMutation, AdminSetStoreDownloadsMutationVariables>;
+export const AdminStoreDownloadsDocument = new TypedDocumentString(`
+    query AdminStoreDownloads($days: Int) {
+  adminStoreDownloads(days: $days) {
+    date
+    ios
+    android
+    source
+  }
+}
+    `) as unknown as TypedDocumentString<AdminStoreDownloadsQuery, AdminStoreDownloadsQueryVariables>;
+export const AdminFeatureUseExportDocument = new TypedDocumentString(`
+    query AdminFeatureUseExport($from: String, $to: String) {
+  adminFeatureUse(from: $from, to: $to) {
+    from
+    to
+    active_members
+    rows {
+      key
+      label
+      area
+      members
+      total
+      note
+    }
+    hangouts {
+      title
+      start_time
+      views
+      viewers
+      signups
+      confirmed
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<AdminFeatureUseExportQuery, AdminFeatureUseExportQueryVariables>;
+export const AdminFeatureUseDocument = new TypedDocumentString(`
+    query AdminFeatureUse($from: String, $to: String) {
+  adminFeatureUse(from: $from, to: $to) {
+    from
+    to
+    active_members
+    rows {
+      key
+      label
+      area
+      members
+      total
+      note
+    }
+    hangouts {
+      id
+      title
+      start_time
+      views
+      viewers
+      signups
+      confirmed
+    }
+    hangout_views_since
+    ai_questions
+    ai_notify
+  }
+}
+    `) as unknown as TypedDocumentString<AdminFeatureUseQuery, AdminFeatureUseQueryVariables>;
+export const AdminAiQuestionsDocument = new TypedDocumentString(`
+    query AdminAiQuestions($from: String, $to: String, $page: Int, $limit: Int, $search: String, $phase: CyclePhase, $plan: PlanTier) {
+  adminAiQuestions(
+    from: $from
+    to: $to
+    page: $page
+    limit: $limit
+    search: $search
+    phase: $phase
+    plan: $plan
+  ) {
+    total
+    page
+    limit
+    nodes {
+      id
+      text
+      phase
+      plan
+      notify
+      created_at
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<AdminAiQuestionsQuery, AdminAiQuestionsQueryVariables>;
+export const AdminAiQuestionsExportDocument = new TypedDocumentString(`
+    query AdminAiQuestionsExport($from: String, $to: String, $page: Int) {
+  adminAiQuestions(from: $from, to: $to, page: $page, limit: 200) {
+    total
+    nodes {
+      text
+      phase
+      plan
+      notify
+      created_at
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<AdminAiQuestionsExportQuery, AdminAiQuestionsExportQueryVariables>;
+export const AdminSubscriptionsDocument = new TypedDocumentString(`
+    query AdminSubscriptions($from: String, $to: String) {
+  adminSubscriptions(from: $from, to: $to) {
+    from
+    to
+    members
+    free
+    plus_paid
+    plus_trial
+    beta
+    beta_cutover
+    paid_by_source {
+      key
+      label
+      count
+    }
+    trials_started
+    trials_ended
+    converted
+    subscribed
+    cancellations
+    trial_cancellations
+    refunds
+    refunded {
+      currency
+      amount
+    }
+    founding_taken
+    founding_total
+    founding_by_source {
+      key
+      label
+      count
+    }
+    stripe_ready
+    events {
+      id
+      kind
+      source
+      email
+      user_id
+      member_name
+      plan
+      founding
+      channel
+      in_trial
+      amount
+      currency
+      occurred_at
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<AdminSubscriptionsQuery, AdminSubscriptionsQueryVariables>;
+export const AdminUsersInsightsDocument = new TypedDocumentString(`
+    query AdminUsersInsights($from: String, $to: String) {
+  adminUsersInsights(from: $from, to: $to) {
+    from
+    to
+    signups
+    signups_ios
+    signups_android
+    signups_unknown
+    downloads_ios
+    downloads_android
+    downloads_ios_through
+    downloads_android_through
+    series {
+      key
+      points {
+        date
+        value
+      }
+    }
+    dau
+    wau
+    dau_average
+    retention {
+      day
+      eligible
+      returned
+    }
+    cohorts {
+      week
+      signups
+      retention {
+        day
+        eligible
+        returned
+      }
+    }
+    onboarded
+    user_types {
+      key
+      label
+      count
+    }
+    cycle_answers {
+      key
+      label
+      count
+    }
+    goals {
+      key
+      label
+      count
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<AdminUsersInsightsQuery, AdminUsersInsightsQueryVariables>;
+export const AdminSaveEventDocument = new TypedDocumentString(`
+    mutation AdminSaveEvent($id: String, $input: CreateEventInput!) {
+  adminSaveEvent(id: $id, input: $input) {
+    id
+    title
+  }
+}
+    `) as unknown as TypedDocumentString<AdminSaveEventMutation, AdminSaveEventMutationVariables>;
+export const AdminCancelEventDocument = new TypedDocumentString(`
+    mutation AdminCancelEvent($input: AdminCancelEventInput!) {
+  adminCancelEvent(input: $input)
+}
+    `) as unknown as TypedDocumentString<AdminCancelEventMutation, AdminCancelEventMutationVariables>;
+export const AdminDeleteEventDocument = new TypedDocumentString(`
+    mutation AdminDeleteEvent($input: AdminModerationInput!) {
+  adminDeleteEvent(input: $input)
+}
+    `) as unknown as TypedDocumentString<AdminDeleteEventMutation, AdminDeleteEventMutationVariables>;
+export const AdminTellWaitlistDocument = new TypedDocumentString(`
+    mutation AdminTellWaitlist($eventId: String!) {
+  adminTellWaitlist(event_id: $eventId)
+}
+    `) as unknown as TypedDocumentString<AdminTellWaitlistMutation, AdminTellWaitlistMutationVariables>;
+export const AdminHangoutWaitlistDocument = new TypedDocumentString(`
+    query AdminHangoutWaitlist($page: Int, $limit: Int, $show: String) {
+  adminHangoutWaitlist(page: $page, limit: $limit, show: $show) {
+    total
+    page
+    limit
+    waiting
+    told
+    nodes {
+      joined_at
+      notified_at
+      notified_event_title
+      member {
+        id
+        name
+        email
+        image_url
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<AdminHangoutWaitlistQuery, AdminHangoutWaitlistQueryVariables>;
+export const AdminSaveGroupDocument = new TypedDocumentString(`
+    mutation AdminSaveGroup($id: String, $input: AdminGroupInput!) {
+  adminSaveGroup(id: $id, input: $input) {
+    id
+    name
+  }
+}
+    `) as unknown as TypedDocumentString<AdminSaveGroupMutation, AdminSaveGroupMutationVariables>;
+export const AdminDeleteGroupDocument = new TypedDocumentString(`
+    mutation AdminDeleteGroup($input: AdminModerationInput!) {
+  adminDeleteGroup(input: $input)
+}
+    `) as unknown as TypedDocumentString<AdminDeleteGroupMutation, AdminDeleteGroupMutationVariables>;
+export const AdminGroupRequestsDocument = new TypedDocumentString(`
+    query AdminGroupRequests($groupId: String!) {
+  adminGroupRequests(group_id: $groupId) {
+    id
+    requested_at
+    member {
+      id
+      name
+      email
+      image_url
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<AdminGroupRequestsQuery, AdminGroupRequestsQueryVariables>;
+export const AdminAnswerGroupRequestDocument = new TypedDocumentString(`
+    mutation AdminAnswerGroupRequest($input: AdminAnswerGroupRequestInput!) {
+  adminAnswerGroupRequest(input: $input)
+}
+    `) as unknown as TypedDocumentString<AdminAnswerGroupRequestMutation, AdminAnswerGroupRequestMutationVariables>;
+export const AdminSetBetaUntilDocument = new TypedDocumentString(`
+    mutation AdminSetBetaUntil($input: AdminSetBetaInput!) {
+  adminSetBetaUntil(input: $input) {
+    updated
+    not_found
+  }
+}
+    `) as unknown as TypedDocumentString<AdminSetBetaUntilMutation, AdminSetBetaUntilMutationVariables>;
+export const AdminBetaDocument = new TypedDocumentString(`
+    query AdminBeta($page: Int, $limit: Int, $search: String, $show: String) {
+  adminBetaSummary {
+    cutover
+    founding_deadline
+    active
+    extended
+    ended
+    not_beta
+  }
+  adminBetaMembers(page: $page, limit: $limit, search: $search, show: $show) {
+    total
+    page
+    limit
+    nodes {
+      status
+      joined_at
+      beta_plus_until
+      beta_until
+      is_beta
+      plan
+      paid_source
+      member {
+        id
+        name
+        email
+        image_url
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<AdminBetaQuery, AdminBetaQueryVariables>;
+export const AdminGroupsDocument = new TypedDocumentString(`
+    query AdminGroups($page: Int, $limit: Int, $search: String, $type: GroupType) {
+  adminGroups(page: $page, limit: $limit, search: $search, type: $type) {
+    total
+    page
+    limit
+    nodes {
+      id
+      name
+      description
+      type
+      image_url
+      location
+      phase_tag
+      pinned_message
+      topics
+      team_owned
+      members
+      posts
+      pending
+      created_at
+      owner {
+        id
+        name
+        email
+        image_url
+      }
+    }
+  }
+  adminInterests {
+    id
+    name
+  }
+}
+    `) as unknown as TypedDocumentString<AdminGroupsQuery, AdminGroupsQueryVariables>;
+export const AdminHangoutsDocument = new TypedDocumentString(`
+    query AdminHangouts($page: Int, $limit: Int, $when: String, $search: String) {
+  adminEvents(page: $page, limit: $limit, when: $when, search: $search) {
+    total
+    page
+    limit
+    nodes {
+      id
+      title
+      description
+      cover_image_url
+      status
+      city
+      location_address
+      venue_details
+      meeting_url
+      is_online
+      start_time
+      end_time
+      doors_open_at
+      capacity
+      fee_amount
+      member_fee_amount
+      host_name
+      host_description
+      host_image_url
+      recommended_phases
+      phase_tip
+      topics
+      going
+      cancelled
+      created_at
+    }
+  }
+  adminInterests {
+    id
+    name
+  }
+  adminHangoutWaitlist(limit: 1) {
+    waiting
+    told
+  }
+}
+    `) as unknown as TypedDocumentString<AdminHangoutsQuery, AdminHangoutsQueryVariables>;
 export const AdminMemberDocument = new TypedDocumentString(`
     query AdminMember($id: String!) {
   adminMe {

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { graphql } from "@/lib/gql";
-import type { CreateEventInput, PostStatus } from "@/lib/gql/graphql";
+import type { PostStatus } from "@/lib/gql/graphql";
 import { adminRequest, errorMessage } from "@/lib/server/api";
 
 export interface Result<T = true> {
@@ -64,39 +64,4 @@ export async function loadComments(id: string) {
 
 export async function deleteComment(id: string, reason: string) {
   return attempt("/community/posts", () => adminRequest(DeleteComment, { input: { id, reason } }));
-}
-
-// ---- Groups ---------------------------------------------------------------------------------
-
-const DeleteGroup = graphql(`
-  mutation AdminDeleteGroup($input: AdminModerationInput!) {
-    adminDeleteGroup(input: $input)
-  }
-`);
-
-export async function deleteGroup(id: string, reason: string) {
-  return attempt("/community/groups", () => adminRequest(DeleteGroup, { input: { id, reason } }));
-}
-
-// ---- Hangouts -------------------------------------------------------------------------------
-
-const SaveEvent = graphql(`
-  mutation AdminSaveEvent($id: String, $input: CreateEventInput!) {
-    adminSaveEvent(id: $id, input: $input) { id title }
-  }
-`);
-const CancelEvent = graphql(`
-  mutation AdminCancelEvent($input: AdminCancelEventInput!) {
-    adminCancelEvent(input: $input)
-  }
-`);
-
-export async function saveEvent(id: string | null, input: CreateEventInput) {
-  return attempt("/community/hangouts", () => adminRequest(SaveEvent, { id, input }));
-}
-
-export async function cancelEvent(id: string, reason: string, notify: boolean) {
-  return attempt("/community/hangouts", () =>
-    adminRequest(CancelEvent, { input: { id, reason, notify_attendees: notify } }),
-  );
 }

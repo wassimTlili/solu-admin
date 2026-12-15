@@ -7,9 +7,9 @@ import { FilterSelect, Pager, param, query } from "@/components/data/bits";
 import { graphql } from "@/lib/gql";
 import type { GroupType } from "@/lib/gql/graphql";
 import { adminRequest } from "@/lib/server/api";
-import { GroupGrid } from "./group-grid";
+import { CommunityGrid } from "./community-grid";
 
-export const metadata: Metadata = { title: "Groups" };
+export const metadata: Metadata = { title: "Communities" };
 
 const Groups = graphql(`
   query AdminGroups($page: Int, $limit: Int, $search: String, $type: GroupType) {
@@ -25,6 +25,9 @@ const Groups = graphql(`
         image_url
         location
         phase_tag
+        pinned_message
+        topics
+        team_owned
         members
         posts
         pending
@@ -32,16 +35,17 @@ const Groups = graphql(`
         owner { id name email image_url }
       }
     }
+    adminInterests { id name }
   }
 `);
 
-export default async function GroupsPage({ searchParams }: PageProps<"/community/groups">) {
+export default async function CommunitiesPage({ searchParams }: PageProps<"/manage/communities">) {
   const params = await searchParams;
   const q = param(params.q);
   const type = param(params.type);
   const page = Math.max(0, Number(param(params.page) ?? 0) || 0);
 
-  const { adminGroups } = await adminRequest(Groups, {
+  const { adminGroups, adminInterests } = await adminRequest(Groups, {
     page,
     limit: 24,
     search: q || undefined,
@@ -51,12 +55,12 @@ export default async function GroupsPage({ searchParams }: PageProps<"/community
 
   return (
     <div className="grid gap-4">
-      <form className="glass flex flex-wrap items-end gap-3 rounded-xl p-3" action="/community/groups">
+      <form className="glass flex flex-wrap items-end gap-3 rounded-xl p-3" action="/manage/communities">
         <label className="grid min-w-56 flex-1 gap-1 text-xs text-muted-foreground">
           Search
           <span className="relative">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input name="q" defaultValue={q} placeholder="Group name or city" className="h-9 bg-white/60 pl-8" />
+            <Input name="q" defaultValue={q} placeholder="Community name or city" className="h-9 bg-white/60 pl-8" />
           </span>
         </label>
         <FilterSelect
@@ -73,19 +77,19 @@ export default async function GroupsPage({ searchParams }: PageProps<"/community
           Apply
         </Button>
         {q || type ? (
-          <Link href="/community/groups" className="h-9 content-center px-1 text-sm text-muted-foreground hover:text-foreground">
+          <Link href="/manage/communities" className="h-9 content-center px-1 text-sm text-muted-foreground hover:text-foreground">
             Clear
           </Link>
         ) : null}
       </form>
 
-      <GroupGrid groups={adminGroups.nodes} />
+      <CommunityGrid communities={adminGroups.nodes} interests={adminInterests} />
 
       <Pager
         page={adminGroups.page}
         limit={adminGroups.limit}
         total={adminGroups.total}
-        href={(next) => `/community/groups${query({ ...keep, page: next || undefined })}`}
+        href={(next) => `/manage/communities${query({ ...keep, page: next || undefined })}`}
       />
     </div>
   );

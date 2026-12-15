@@ -46,10 +46,13 @@ export function BarList({
   items,
   color = "var(--primary)",
   empty = "No data yet",
+  total,
 }: {
   items: { key: string; label: string; count: number; color?: string }[];
   color?: string;
   empty?: string;
+  /** When given, each row also shows its share of this total. */
+  total?: number;
 }) {
   const max = Math.max(1, ...items.map((item) => item.count));
   if (!items.length || items.every((item) => item.count === 0)) {
@@ -61,7 +64,14 @@ export function BarList({
         <li key={item.key} className="grid gap-1">
           <div className="flex items-center justify-between gap-3 text-sm">
             <span className="truncate">{item.label}</span>
-            <span className="tabular-nums text-muted-foreground">{formatNumber(item.count)}</span>
+            <span className="shrink-0 tabular-nums text-muted-foreground">
+              {formatNumber(item.count)}
+              {total !== undefined ? (
+                <span className="ml-1.5 inline-block w-10 text-right font-medium text-foreground">
+                  {total ? `${Math.round((item.count / total) * 100)}%` : "–"}
+                </span>
+              ) : null}
+            </span>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-muted">
             <div

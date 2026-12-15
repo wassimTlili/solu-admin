@@ -3,7 +3,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { redirect, unstable_rethrow } from "next/navigation";
 import type { TypedDocumentString } from "@/lib/gql/graphql";
-import { ACCESS_COOKIE, API_URL } from "./session";
+import { ACCESS_COOKIE, API_ORIGIN, API_URL } from "./session";
 
 interface GraphQLErrorShape {
   message: string;
@@ -78,3 +78,33 @@ export const errorMessage = (error: unknown) => {
   unstable_rethrow(error);
   return error instanceof AdminApiError ? error.message : "Something went wrong. Please try again.";
 };
+
+/**
+ * Sends an image to the API's `POST /v1/uploads` as the signed-in admin and returns what to store
+ * in an image field: an `/uploads/…` path (or a full link when the API uses object storage).
+ */
+export async function adminUpload(file: File): Promise<string> {
+  const token = (await cookies()).get(ACCESS_COOKIE)?.value;
+  if (!token) redirect("/login");
+
+  const form = new FormData();
+  form.append("file", file, file.name);
+  let response: Response;
+  try {
+    response = await fetch(`${API_ORIGIN}/v1/uploads`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}` },
+      body: form,
+      cache: "no-store",
+    });
+  } catch {
+    throw new AdminApiError(`The Solu API isn't answering at ${API_ORIGIN}.`, "API_UNREACHABLE");
+  }
+  if (response.status === 401) redirect("/login?expired=1");
+
+  const body = (await response.json().catch(() => null)) as { url?: string; message?: string; explanation?: string } | null;
+  if (!response.ok || !body?.url) {
+    throw new AdminApiError(body?.explanation ?? body?.message ?? `The upload failed (${response.status}).`);
+  }
+  return body.url;
+}

@@ -8,8 +8,16 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   experimental: {
-    // Content spreadsheets go through a Server Action (the team's files are 20–60 KB each).
-    serverActions: { bodySizeLimit: "5mb" },
+    // Content spreadsheets and cover images go through Server Actions (the API takes images up
+    // to 8 MB).
+    serverActions: { bodySizeLimit: "9mb" },
+  },
+  // Hangouts and Groups moved from Community to Manage (12 Dec 2026); old bookmarks still work.
+  async redirects() {
+    return [
+      { source: "/community/hangouts", destination: "/manage/hangouts", permanent: false },
+      { source: "/community/groups", destination: "/manage/communities", permanent: false },
+    ];
   },
   turbopack: {
     rules: {
