@@ -8,6 +8,7 @@ import { graphql } from "@/lib/gql";
 import { adminRequest } from "@/lib/server/api";
 import { cn } from "@/lib/utils";
 import { HangoutList } from "./hangout-list";
+import { WaitlistCard } from "./waitlist";
 
 export const metadata: Metadata = { title: "Hangouts" };
 
@@ -46,16 +47,17 @@ const Hangouts = graphql(`
       }
     }
     adminInterests { id name }
+    adminHangoutWaitlist(limit: 1) { waiting told }
   }
 `);
 
-export default async function HangoutsPage({ searchParams }: PageProps<"/community/hangouts">) {
+export default async function HangoutsPage({ searchParams }: PageProps<"/manage/hangouts">) {
   const params = await searchParams;
   const when = param(params.when) === "past" ? "past" : "upcoming";
   const q = param(params.q);
   const page = Math.max(0, Number(param(params.page) ?? 0) || 0);
 
-  const { adminEvents, adminInterests } = await adminRequest(Hangouts, {
+  const { adminEvents, adminInterests, adminHangoutWaitlist } = await adminRequest(Hangouts, {
     page,
     limit: 20,
     when,
@@ -69,7 +71,7 @@ export default async function HangoutsPage({ searchParams }: PageProps<"/communi
           {(["upcoming", "past"] as const).map((value) => (
             <Link
               key={value}
-              href={`/community/hangouts${query({ when: value === "past" ? "past" : undefined, q })}`}
+              href={`/manage/hangouts${query({ when: value === "past" ? "past" : undefined, q })}`}
               aria-current={when === value ? "page" : undefined}
               className={cn(
                 "inline-flex h-8 items-center rounded-lg px-3 text-sm capitalize transition-colors",
@@ -80,7 +82,7 @@ export default async function HangoutsPage({ searchParams }: PageProps<"/communi
             </Link>
           ))}
         </nav>
-        <form className="flex items-end gap-2" action="/community/hangouts">
+        <form className="flex items-end gap-2" action="/manage/hangouts">
           {when === "past" ? <input type="hidden" name="when" value="past" /> : null}
           <span className="relative">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -92,13 +94,20 @@ export default async function HangoutsPage({ searchParams }: PageProps<"/communi
         </form>
       </div>
 
-      <HangoutList hangouts={adminEvents.nodes} interests={adminInterests} past={when === "past"} />
+      <WaitlistCard waiting={adminHangoutWaitlist.waiting} told={adminHangoutWaitlist.told} />
+
+      <HangoutList
+        hangouts={adminEvents.nodes}
+        interests={adminInterests}
+        past={when === "past"}
+        waiting={adminHangoutWaitlist.waiting}
+      />
 
       <Pager
         page={adminEvents.page}
         limit={adminEvents.limit}
         total={adminEvents.total}
-        href={(next) => `/community/hangouts${query({ when: when === "past" ? "past" : undefined, q, page: next || undefined })}`}
+        href={(next) => `/manage/hangouts${query({ when: when === "past" ? "past" : undefined, q, page: next || undefined })}`}
       />
     </div>
   );

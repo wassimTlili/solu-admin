@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { CalendarDays, Globe, MapPin, Plus, Users, XCircle } from "lucide-react";
+import { BellRing, CalendarDays, Globe, MapPin, Plus, Trash2, Users, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,9 +19,10 @@ import {
 import { Chips, Field } from "@/components/content/form";
 import { PHASES } from "@/components/content/options";
 import { ReasonDialog } from "@/components/community/reason-dialog";
+import { ImageField, isImageReference, useMediaUrl } from "@/components/media/media";
 import type { AdminHangoutsQuery, CyclePhase } from "@/lib/gql/graphql";
 import { cn } from "@/lib/utils";
-import { cancelEvent, saveEvent } from "../actions";
+import { cancelEvent, deleteEvent, saveEvent, tellWaitlist } from "../actions";
 
 type Hangout = AdminHangoutsQuery["adminEvents"]["nodes"][number];
 type Interest = AdminHangoutsQuery["adminInterests"][number];
@@ -29,8 +30,20 @@ type Interest = AdminHangoutsQuery["adminInterests"][number];
 const DATE_INPUT =
   "h-8 w-full rounded-lg border border-input bg-white/60 px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
-export function HangoutList({ hangouts, interests, past }: { hangouts: Hangout[]; interests: Interest[]; past: boolean }) {
+export function HangoutList({
+  hangouts,
+  interests,
+  past,
+  waiting,
+}: {
+  hangouts: Hangout[];
+  interests: Interest[];
+  past: boolean;
+  /** Members on the waitlist, still waiting. */
+  waiting: number;
+}) {
   const [editing, setEditing] = useState<Hangout | "new" | null>(null);
+  const media = useMediaUrl();
 
   return (
     <>
@@ -57,7 +70,7 @@ export function HangoutList({ hangouts, interests, past }: { hangouts: Hangout[]
                 <div className="h-32 bg-gradient-to-br from-[#904EB4]/25 to-[#FC7B00]/25 sm:h-full">
                   {hangout.cover_image_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={hangout.cover_image_url} alt="" className="size-full object-cover" />
+                    <img src={media(hangout.cover_image_url) ?? undefined} alt="" className="size-full object-cover" />
                   ) : null}
                 </div>
                 <div className="grid content-center gap-1.5 px-4 sm:px-0 sm:py-4">
@@ -114,6 +127,7 @@ export function HangoutList({ hangouts, interests, past }: { hangouts: Hangout[]
               key={editing === "new" ? "new" : editing.id}
               hangout={editing === "new" ? null : editing}
               interests={interests}
+              waiting={waiting}
               onDone={() => setEditing(null)}
             />
           ) : null}
@@ -123,9 +137,21 @@ export function HangoutList({ hangouts, interests, past }: { hangouts: Hangout[]
   );
 }
 
-function HangoutForm({ hangout, interests, onDone }: { hangout: Hangout | null; interests: Interest[]; onDone: () => void }) {
+function HangoutForm({
+  hangout,
+  interests,
+  waiting,
+  onDone,
+}: {
+  hangout: Hangout | null;
+  interests: Interest[];
+  waiting: number;
+  onDone: () => void;
+}) {
   const [pending, startTransition] = useTransition();
   const [cancelling, setCancelling] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [openedAt] = useState(() => Date.now());
   const [notify, setNotify] = useState(true);
   const [title, setTitle] = useState(hangout?.title ?? "");
   const [description, setDescription] = useState(hangout?.description ?? "");
@@ -152,6 +178,10 @@ function HangoutForm({ hangout, interests, onDone }: { hangout: Hangout | null; 
 
   const isNew = !hangout;
   const cancelled = hangout?.status === "CANCELED";
+  const started = !!hangout?.start_time && new Date(hangout.start_time).getTime() < openedAt;
+  // A hangout people booked that's still coming up is cancelled first, so they're told.
+  const deletable = !!hangout && (cancelled || started || hangout.going === 0);
+  const canTellWaitlist = !!hangout && !cancelled && !started && waiting > 0;
   const urlOk = (value: string) => !value || /^https?:\/\/\S+$/.test(value);
   const valid =
     title.trim().length >= 3 &&
@@ -159,9 +189,9 @@ function HangoutForm({ hangout, interests, onDone }: { hangout: Hangout | null; 
     !!end &&
     teamTimeToDate(end).getTime() > teamTimeToDate(start).getTime() &&
     (online ? true : !!(city.trim() || address.trim())) &&
-    urlOk(cover) &&
+    isImageReference(cover) &&
     urlOk(meetingUrl) &&
-    urlOk(hostImage) &&
+    isImageReference(hostImage) &&
     (!capacity || Number(capacity) > 0) &&
     (memberFee === "" || !fee || Number(memberFee) <= Number(fee));
 
@@ -194,7 +224,9 @@ function HangoutForm({ hangout, interests, onDone }: { hangout: Hangout | null; 
         toast.error(result.error);
         return;
       }
-      toast.success(isNew ? "Hangout created. Matching members are told about it." : "Hangout saved");
+      toast.success(
+        isNew ? "Hangout created. The waitlist and matching members are told about it." : "Hangout saved",
+      );
       onDone();
     });
 
@@ -204,7 +236,7 @@ function HangoutForm({ hangout, interests, onDone }: { hangout: Hangout | null; 
         <SheetTitle>{isNew ? "New hangout" : hangout.title}</SheetTitle>
         <SheetDescription>
           {isNew
-            ? "Members whose interests match its topics hear about it (without topics: members in its city, or everyone for an online one)."
+            ? "Everyone on the waitlist hears about it first, then members whose interests match its topics (without topics: members in its city, or everyone for an online one)."
             : `${hangout.going} going${hangout.capacity ? ` of ${hangout.capacity}` : ""}. Times are in ${ADMIN_TIME_ZONE}.`}
         </SheetDescription>
       </SheetHeader>
@@ -219,8 +251,8 @@ function HangoutForm({ hangout, interests, onDone }: { hangout: Hangout | null; 
         <Field label="Description">
           <Textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={4} className="bg-white/60" />
         </Field>
-        <Field label="Cover image link" hint={urlOk(cover) ? undefined : "Start the link with https://"}>
-          <Input value={cover} onChange={(event) => setCover(event.target.value.trim())} placeholder="https://" className="bg-white/60" />
+        <Field label="Cover image" hint={isImageReference(cover) ? "Shown at the top of the hangout in the app." : "Start the link with https://"}>
+          <ImageField value={cover} onChange={setCover} />
         </Field>
 
         <div className="grid gap-3 sm:grid-cols-2">
@@ -298,8 +330,8 @@ function HangoutForm({ hangout, interests, onDone }: { hangout: Hangout | null; 
           <Field label="Host name">
             <Input value={hostName} onChange={(event) => setHostName(event.target.value)} className="bg-white/60" />
           </Field>
-          <Field label="Host photo link" hint={urlOk(hostImage) ? undefined : "Start the link with https://"}>
-            <Input value={hostImage} onChange={(event) => setHostImage(event.target.value.trim())} className="bg-white/60" />
+          <Field label="Host photo" hint={isImageReference(hostImage) ? undefined : "Start the link with https://"}>
+            <ImageField value={hostImage} onChange={setHostImage} aspect="aspect-square w-24" />
           </Field>
           <Field label="About the host" className="sm:col-span-2">
             <Textarea value={hostDescription} onChange={(event) => setHostDescription(event.target.value)} rows={2} className="bg-white/60" />
@@ -307,18 +339,73 @@ function HangoutForm({ hangout, interests, onDone }: { hangout: Hangout | null; 
         </div>
       </div>
 
-      <SheetFooter className="flex-row justify-between border-t border-black/5">
-        {!isNew && !cancelled ? (
-          <Button variant="ghost" className="text-destructive" disabled={pending} onClick={() => setCancelling(true)}>
-            <XCircle /> Cancel hangout
+      {canTellWaitlist && hangout ? (
+        <div className="flex items-center justify-between gap-3 border-t border-black/5 bg-primary/5 px-4 py-2.5 text-sm">
+          <span>
+            {waiting} member{waiting === 1 ? " is" : "s are"} still on the waitlist.
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={pending}
+            onClick={() =>
+              startTransition(async () => {
+                const result = await tellWaitlist(hangout.id);
+                if (result.error) toast.error(result.error);
+                else toast.success(`Told ${result.data} member${result.data === 1 ? "" : "s"} about ${hangout.title}`);
+              })
+            }
+          >
+            <BellRing /> Tell them about this one
           </Button>
-        ) : (
-          <span />
-        )}
+        </div>
+      ) : null}
+
+      <SheetFooter className="flex-row justify-between border-t border-black/5">
+        <span className="flex gap-1">
+          {!isNew && !cancelled ? (
+            <Button variant="ghost" className="text-destructive" disabled={pending} onClick={() => setCancelling(true)}>
+              <XCircle /> Cancel hangout
+            </Button>
+          ) : null}
+          {deletable ? (
+            <Button variant="ghost" className="text-destructive" disabled={pending} onClick={() => setDeleting(true)}>
+              <Trash2 /> Delete
+            </Button>
+          ) : null}
+        </span>
         <Button disabled={pending || !valid || cancelled} onClick={save}>
           {isNew ? "Create hangout" : "Save changes"}
         </Button>
       </SheetFooter>
+
+      {hangout ? (
+        <ReasonDialog
+          open={deleting}
+          onOpenChange={setDeleting}
+          title={`Delete ${hangout.title}?`}
+          description={
+            hangout.going + hangout.cancelled
+              ? `It goes for good, with its ${hangout.going + hangout.cancelled} booking${hangout.going + hangout.cancelled === 1 ? "" : "s"}: members won't see it in their history, and it leaves the hangout numbers. Nobody is told.`
+              : "It goes for good. Nobody booked it, so nobody is told."
+          }
+          confirmLabel="Delete hangout"
+          destructive
+          confirmText={hangout.title}
+          pending={pending}
+          onConfirm={(reason) =>
+            startTransition(async () => {
+              const result = await deleteEvent(hangout.id, reason);
+              if (result.error) toast.error(result.error);
+              else {
+                toast.success("Hangout deleted");
+                setDeleting(false);
+                onDone();
+              }
+            })
+          }
+        />
+      ) : null}
 
       {hangout ? (
         <ReasonDialog

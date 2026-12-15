@@ -5,6 +5,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AdminBadge } from "@/components/shell/admin-badge";
 import { AppSidebar } from "@/components/shell/app-sidebar";
 import { PageTitle } from "@/components/shell/page-title";
+import { MediaOriginProvider } from "@/components/media/media";
+import { API_ORIGIN } from "@/lib/server/session";
 
 export default function DashboardLayout({ children }: LayoutProps<"/">) {
   return (
@@ -22,7 +24,9 @@ export default function DashboardLayout({ children }: LayoutProps<"/">) {
           <Separator orientation="vertical" className="mx-1 h-4" />
           <PageTitle />
         </header>
-        <div className="flex-1 p-4 md:p-6">{children}</div>
+        <div className="flex-1 p-4 md:p-6">
+          <MediaOriginProvider origin={API_ORIGIN}>{children}</MediaOriginProvider>
+        </div>
       </SidebarInset>
     </SidebarProvider>
   );

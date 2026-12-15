@@ -69,15 +69,17 @@ export function TrendChart({
   );
 }
 
-/** Daily bars side by side, e.g. posts, moods and period logs. */
+/** Daily bars side by side (e.g. posts, moods and period logs), or stacked into one per day. */
 export function DailyBars({
   series,
   config,
   height = 240,
+  stacked = false,
 }: {
   series: Record<string, SeriesPoint[]>;
   config: ChartConfig;
   height?: number;
+  stacked?: boolean;
 }) {
   const data = byDay(series);
   return (
@@ -88,8 +90,14 @@ export function DailyBars({
         <YAxis tickLine={false} axisLine={false} width={32} allowDecimals={false} />
         <ChartTooltip content={<ChartTooltipContent labelFormatter={(value) => shortDate(String(value))} />} />
         <ChartLegend content={<ChartLegendContent />} />
-        {Object.keys(series).map((key) => (
-          <Bar key={key} dataKey={key} fill={`var(--color-${key})`} radius={[4, 4, 0, 0]} />
+        {Object.keys(series).map((key, index, keys) => (
+          <Bar
+            key={key}
+            dataKey={key}
+            fill={`var(--color-${key})`}
+            stackId={stacked ? "day" : undefined}
+            radius={!stacked || index === keys.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]}
+          />
         ))}
       </BarChart>
     </ChartContainer>

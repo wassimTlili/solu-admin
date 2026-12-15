@@ -1,5 +1,8 @@
 import {
+  Activity,
+  BadgeCheck,
   BarChart3,
+  CreditCard,
   BookOpenText,
   CalendarDays,
   Lightbulb,
@@ -9,6 +12,7 @@ import {
   Send,
   Sparkles,
   Sun,
+  UserPlus,
   Users,
   UsersRound,
   type LucideIcon,
@@ -29,7 +33,20 @@ export interface NavGroup {
 export const NAV: NavGroup[] = [
   {
     label: "Insights",
-    items: [{ title: "Overview", href: "/", icon: BarChart3 }],
+    items: [
+      { title: "Overview", href: "/", icon: BarChart3 },
+      { title: "Users", href: "/insights/users", icon: UserPlus },
+      { title: "Feature use", href: "/insights/feature-use", icon: Activity },
+      { title: "Subscriptions", href: "/insights/subscriptions", icon: CreditCard },
+    ],
+  },
+  {
+    label: "Manage",
+    items: [
+      { title: "Hangouts", href: "/manage/hangouts", icon: CalendarDays },
+      { title: "Communities", href: "/manage/communities", icon: UsersRound },
+      { title: "Beta users", href: "/manage/beta", icon: BadgeCheck },
+    ],
   },
   {
     label: "Members",
@@ -50,11 +67,7 @@ export const NAV: NavGroup[] = [
   },
   {
     label: "Community",
-    items: [
-      { title: "Posts", href: "/community/posts", icon: MessagesSquare },
-      { title: "Groups", href: "/community/groups", icon: UsersRound },
-      { title: "Hangouts", href: "/community/hangouts", icon: CalendarDays },
-    ],
+    items: [{ title: "Posts", href: "/community/posts", icon: MessagesSquare }],
   },
   {
     label: "System",

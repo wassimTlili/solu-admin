@@ -11,6 +11,8 @@ export const REFRESH_MARGIN_SECONDS = 60;
 export const SESSION_SECONDS = 7 * 24 * 60 * 60;
 
 export const API_URL = process.env.SOLU_API_URL ?? "http://localhost:5010/graphql";
+/** Where uploaded images (`/uploads/…`) and `POST /v1/uploads` live: the API's origin. */
+export const API_ORIGIN = new URL(API_URL).origin;
 
 export const cookieOptions = (maxAge: number) => ({
   httpOnly: true,
